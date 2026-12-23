@@ -273,6 +273,21 @@
     resize: vertical;
   }
   .modal textarea:focus { outline: none; border-color: var(--line-strong); }
+  .modal .field { display: block; margin-bottom: 14px; font-size: 15px; }
+  .modal .field input {
+    display: block;
+    width: 100%;
+    min-height: var(--touch);
+    margin-top: 6px;
+    padding: 0 12px;
+    font: inherit;
+    font-size: 17px;
+    color: var(--fg);
+    background: var(--bg);
+    border: 2px solid var(--line);
+    border-radius: 10px;
+  }
+  .modal .field input:focus { outline: none; border-color: var(--line-strong); }
   .modal-actions {
     display: flex;
     flex-wrap: wrap;
@@ -313,7 +328,7 @@
 </head>
 <body>
 <header>
-  <div class="workshop">Arunima G Studio &middot; Texture &amp; Blooms</div>
+  <div class="workshop" id="workshopLine"></div>
   <h1>Consent Form</h1>
   <p>This quick consent form covers joining our <strong>email list</strong> and giving us permission to <strong>share photos on social media</strong>. Simply tap a box in each of the last two columns: a tick means yes, and a cross means no.</p>
 </header>
@@ -322,6 +337,7 @@
   <button class="primary" id="addBtn">+ Add</button>
   <button id="importListBtn">Import names / emails</button>
   <span class="spacer"></span>
+  <button id="detailsBtn">Edit details</button>
   <button id="exportBtn">Export backup</button>
   <button id="importJsonBtn">Import backup</button>
   <button class="danger" id="clearBtn">Clear all</button>
@@ -371,6 +387,21 @@
   </div>
 </div>
 
+<!-- Studio and workshop names -->
+<div class="overlay" id="detailsOverlay">
+  <form class="modal" id="detailsForm">
+    <h2>Edit details</h2>
+    <p>Shown at the top of the form. Leave one empty to hide it.</p>
+    <label class="field">Studio name <input type="text" id="studioInput" autocomplete="off"></label>
+    <label class="field">Workshop name <input type="text" id="workshopInput" autocomplete="off"></label>
+    <div class="modal-actions">
+      <button type="button" id="detailsCancel">Cancel</button>
+      <span class="spacer"></span>
+      <button type="submit" class="primary">Save</button>
+    </div>
+  </form>
+</div>
+
 <input class="visually-hidden" type="file" id="jsonFile" accept=".json,application/json">
 
 <script>
@@ -409,6 +440,32 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(people));
     } catch (e) {
       console.error("Failed to save data", e);
+      alert("Could not save data to this device's storage.");
+    }
+  }
+
+  /* ---------- studio and workshop names ---------- */
+  var DETAILS_KEY = "attendance.details.v1";
+  var details = { studio: "Arunima G Studio", workshop: "Texture & Blooms" };
+
+  function setDetails(d) {
+    if (d && typeof d.studio === "string") details.studio = d.studio.trim();
+    if (d && typeof d.workshop === "string") details.workshop = d.workshop.trim();
+    document.getElementById("workshopLine").textContent =
+      [details.studio, details.workshop].filter(Boolean).join(" \u00b7 ");
+  }
+
+  function loadDetails() {
+    var saved = null;
+    try { saved = JSON.parse(localStorage.getItem(DETAILS_KEY)); }
+    catch (e) { console.error("Failed to load details", e); }
+    setDetails(saved);
+  }
+
+  function saveDetails() {
+    try { localStorage.setItem(DETAILS_KEY, JSON.stringify(details)); }
+    catch (e) {
+      console.error("Failed to save details", e);
       alert("Could not save data to this device's storage.");
     }
   }
@@ -755,6 +812,7 @@
       type: "attendance-consent",
       version: 1,
       exportedAt: new Date().toISOString(),
+      details: details,
       people: people
     };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
@@ -789,6 +847,10 @@
 
     if (choice === "replace") {
       people = normalized;
+      if (data.details) {
+        setDetails(data.details);
+        saveDetails();
+      }
     } else {
       var existing = {};
       people.forEach(function (p) { if (p.email) existing[p.email.toLowerCase()] = true; });
@@ -845,6 +907,29 @@
     closeImportModal();
   });
 
+  /* ---------- details modal ---------- */
+  var detailsOverlay = document.getElementById("detailsOverlay");
+  var studioInput = document.getElementById("studioInput");
+  var workshopInput = document.getElementById("workshopInput");
+  function closeDetails() { detailsOverlay.classList.remove("open"); }
+
+  document.getElementById("detailsBtn").addEventListener("click", function () {
+    studioInput.value = details.studio;
+    workshopInput.value = details.workshop;
+    detailsOverlay.classList.add("open");
+    studioInput.focus();
+  });
+  document.getElementById("detailsCancel").addEventListener("click", closeDetails);
+  detailsOverlay.addEventListener("click", function (e) {
+    if (e.target === detailsOverlay) closeDetails();
+  });
+  document.getElementById("detailsForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+    setDetails({ studio: studioInput.value, workshop: workshopInput.value });
+    saveDetails();
+    closeDetails();
+  });
+
   /* ---------- toolbar wiring ---------- */
   document.getElementById("addBtn").addEventListener("click", function () {
     var p = addPerson({ source: "manual" });
@@ -878,6 +963,7 @@
   });
 
   /* ---------- init ---------- */
+  loadDetails();
   load();
   render();
 })();

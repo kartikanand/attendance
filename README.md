@@ -12,6 +12,7 @@ A single-page, mobile-friendly consent form tracker for workshops. It records ea
 - Live totals for people, email consents and photo consents
 - Export and import a JSON backup
 - Clear all entries
+- Set the studio and workshop names shown at the top with **Edit details**. They are saved on the device and included in backups
 
 ## Usage
 
