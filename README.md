@@ -2,6 +2,8 @@
 
 A single-page, mobile-friendly consent form tracker for workshops. It records each attendee's consent to being emailed and to being photographed.
 
+**Live site: https://kartikanand.github.io/attendance/**
+
 ## Features
 
 - Add people one at a time, or bulk-import names and emails from pasted text or a `.csv`/`.txt` file
